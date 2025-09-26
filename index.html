@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>寻宝探险之旅</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin-top: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.8rem;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+            color: #ffd700;
+            background: linear-gradient(45deg, #ffd700, #ff9800);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            padding: 10px;
+        }
+        
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .map-container {
+            position: relative;
+            height: 350px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%238B4513"/><path d="M10,10 L90,10 L90,90 L10,90 Z" fill="none" stroke="%235D4037" stroke-width="2"/></svg>');
+            background-size: cover;
+            border: 5px solid #8B4513;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.7);
+        }
+        
+        .character {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #ff5722;
+            border-radius: 50%;
+            top: 50%;
+            left: 10%;
+            transition: all 2s ease-in-out;
+            box-shadow: 0 0 15px #ff5722;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            font-size: 24px;
+            z-index: 10;
+        }
+        
+        .location {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 32px;
+            opacity: 0.9;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.7);
+            z-index: 5;
+        }
+        
+        .library { top: 20%; left: 20%; }
+        .temple { top: 60%; left: 70%; }
+        .cave { top: 40%; left: 40%; }
+        .waterfall { top: 70%; left: 30%; }
+        .hidden-path { top: 50%; left: 50%; }
+        
+        .progress-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .progress-title {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #ffd700;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .progress-bar {
+            height: 25px;
+            background: #333;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff9800, #ff5722);
+            width: 0%;
+            transition: width 0.8s;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        .log-container {
+            height: 200px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid #444;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .log-entry {
+            margin-bottom: 10px;
+            padding: 10px;
+            border-left: 4px solid #ffd700;
+            background: rgba(255, 255, 255, 0.05);
+            animation: fadeIn 0.5s;
+            border-radius: 0 5px 5px 0;
+        }
+        
+        .log-entry.error {
+            border-left-color: #ff5252;
+            background: rgba(255, 82, 82, 0.1);
+        }
+        
+        .log-entry.success {
+            border-left-color: #4caf50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 14px 30px;
+            background: linear-gradient(135deg, #ff9800, #ff5722);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        button::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: rotate(30deg);
+            transition: all 0.5s;
+        }
+        
+        button:hover::after {
+            left: 100%;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        button:disabled::after {
+            display: none;
+        }
+        
+        .treasure {
+            position: absolute;
+            top: 60%;
+            left: 70%;
+            font-size: 50px;
+            opacity: 0;
+            transition: all 1s;
+            z-index: 15;
+            filter: drop-shadow(0 0 10px gold);
+        }
+        
+        .success {
+            text-align: center;
+            padding: 25px;
+            background: rgba(76, 175, 80, 0.2);
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+            border: 2px solid #4caf50;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(76, 175, 80, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+        }
+        
+        .success h2 {
+            color: #4caf50;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 5px;
+            font-size: 0.9rem;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+        
+        .step.active {
+            opacity: 1;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .map-container {
+                height: 250px;
+            }
+            
+            .location {
+                width: 40px;
+                height: 40px;
+                font-size: 24px;
+            }
+            
+            .character {
+                width: 35px;
+                height: 35px;
+                font-size: 20px;
+            }
+            
+            button {
+                padding: 12px 25px;
+                font-size: 1rem;
+            }
+            
+            .step {
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🏴‍☠️ 寻宝探险之旅 🗺️</h1>
+    
+    <div class="container">
+        <div class="game-area">
+            <div class="map-container">
+                <div class="location library">📚</div>
+                <div class="location temple">🛕</div>
+                <div class="location cave">🕳️</div>
+                <div class="location waterfall">💧</div>
+                <div class="location hidden-path">🧩</div>
+                <div class="character">🧙</div>
+                <div class="treasure">💎</div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-title">
+                    <span>探险进度</span>
+                    <span id="progress-percent">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <div id="step-description">准备开始寻宝...</div>
+                <div class="step-indicator" id="step-indicator"></div>
+            </div>
+            
+            <div class="log-container" id="log">
+                <div class="log-entry">探险日志开始...</div>
+            </div>
+            
+            <div class="controls">
+                <button id="start-btn">开始寻宝</button>
+                <button id="reset-btn" disabled>重新开始</button>
+            </div>
+            
+            <div class="success" id="success-message">
+                <h2>🎉 恭喜你找到了宝藏！ 🎉</h2>
+                <p>你成功完成了这次惊险的寻宝之旅！</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 扩展宝藏地图API
+        class TreasureMap {
+            static async getInitialClue() {
+                await delay(1000);
+                return "在古老的图书馆里找到了第一个线索...";
+            }
+            
+            static async decodeAncientScript(clue) {
+                if (!clue) {
+                    throw new Error("没有线索可以解码!");
+                }
+                await delay(1500);
+                return "解码成功!宝藏在一座古老的神庙中...";
+            }
+            
+            static async searchTemple(location) {
+                await delay(2000);
+                const random = Math.random();
+                if (random < 0.3) {
+                    throw new Error("糟糕!遇到了神庙守卫!");
+                }
+                return "找到了一个神秘的箱子...";
+            }
+            
+            static async openTreasureBox() {
+                await delay(1000);
+                return "恭喜!你找到了传说中的宝藏!";
+            }
+            
+            // 新增的寻宝情节
+            static async findHiddenPath() {
+                await delay(1500);
+                const random = Math.random();
+                if (random < 0.4) {
+                    throw new Error("隐藏通道被落石堵住了!");
+                }
+                return "发现了一条隐藏的通道，通往瀑布后的洞穴...";
+            }
+            
+            static async solveAncientPuzzle() {
+                await delay(2000);
+                const random = Math.random();
+                if (random < 0.3) {
+                    throw new Error("谜题太难了，需要更多时间思考!");
+                }
+                return "成功解开了古老谜题，获得了神庙钥匙!";
+            }
+            
+            static async navigateCave() {
+                await delay(1800);
+                const random = Math.random();
+                if (random < 0.25) {
+                    throw new Error("在洞穴中迷路了!");
+                }
+                return "成功穿越了黑暗的洞穴，找到了神庙入口!";
+            }
+        }
+        
+        // 工具函数
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        // DOM元素
+        const startBtn = document.getElementById('start-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const logContainer = document.getElementById('log');
+        const progressFill = document.querySelector('.progress-fill');
+        const progressPercent = document.getElementById('progress-percent');
+        const stepDescription = document.getElementById('step-description');
+        const stepIndicator = document.getElementById('step-indicator');
+        const character = document.querySelector('.character');
+        const treasure = document.querySelector('.treasure');
+        const successMessage = document.getElementById('success-message');
+        
+        // 寻宝步骤
+        const steps = [
+            { name: "获取初始线索", progress: 10, location: { left: 20, top: 20 } },
+            { name: "解码古老文字", progress: 20, location: { left: 20, top: 20 } },
+            { name: "寻找隐藏路径", progress: 30, location: { left: 30, top: 70 } },
+            { name: "解开古老谜题", progress: 45, location: { left: 40, top: 40 } },
+            { name: "穿越洞穴", progress: 60, location: { left: 70, top: 60 } },
+            { name: "搜索神庙", progress: 75, location: { left: 70, top: 60 } },
+            { name: "打开宝箱", progress: 90, location: { left: 70, top: 60 } },
+            { name: "获得宝藏", progress: 100, location: { left: 70, top: 60 } }
+        ];
+        
+        // 初始化步骤指示器
+        function initStepIndicator() {
+            stepIndicator.innerHTML = '';
+            steps.forEach((step, index) => {
+                const stepElement = document.createElement('div');
+                stepElement.className = 'step';
+                stepElement.textContent = step.name;
+                stepElement.id = `step-${index}`;
+                stepIndicator.appendChild(stepElement);
+            });
+        }
+        
+        // 添加日志条目
+        function addLogEntry(message, type = 'info') {
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            logEntry.textContent = message;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        // 更新进度
+        function updateProgress(stepIndex) {
+            if (stepIndex < steps.length) {
+                const progress = steps[stepIndex].progress;
+                progressFill.style.width = `${progress}%`;
+                progressPercent.textContent = `${progress}%`;
+                stepDescription.textContent = `当前步骤: ${steps[stepIndex].name}`;
+                
+                // 更新步骤指示器
+                document.querySelectorAll('.step').forEach((step, index) => {
+                    if (index <= stepIndex) {
+                        step.classList.add('active');
+                    } else {
+                        step.classList.remove('active');
+                    }
+                });
+            }
+        }
+        
+        // 移动角色到指定位置
+        function moveCharacter(left, top) {
+            character.style.left = `${left}%`;
+            character.style.top = `${top}%`;
+        }
+        
+        // 显示宝藏
+        function showTreasure() {
+            treasure.style.opacity = '1';
+            treasure.style.transform = 'scale(1.5)';
+            setTimeout(() => {
+                treasure.style.transform = 'scale(1)';
+            }, 500);
+        }
+        
+        // 异步寻宝函数
+        async function findTreasureWithAsync() {
+            startBtn.disabled = true;
+            resetBtn.disabled = false;
+            successMessage.style.display = 'none';
+            logContainer.innerHTML = '<div class="log-entry">探险开始...</div>';
+            initStepIndicator();
+            
+            try {
+                // 步骤1: 获取初始线索
+                updateProgress(0);
+                addLogEntry("正在前往图书馆...");
+                moveCharacter(steps[0].location.left, steps[0].location.top);
+                const clue = await TreasureMap.getInitialClue();
+                addLogEntry(clue, 'success');
+                
+                // 步骤2: 解码古老文字
+                updateProgress(1);
+                addLogEntry("正在解码古老文字...");
+                const location = await TreasureMap.decodeAncientScript(clue);
+                addLogEntry(location, 'success');
+                
+                // 步骤3: 寻找隐藏路径
+                updateProgress(2);
+                addLogEntry("正在寻找隐藏路径...");
+                moveCharacter(steps[2].location.left, steps[2].location.top);
+                const path = await TreasureMap.findHiddenPath();
+                addLogEntry(path, 'success');
+                
+                // 步骤4: 解开古老谜题
+                updateProgress(3);
+                addLogEntry("正在解开古老谜题...");
+                moveCharacter(steps[3].location.left, steps[3].location.top);
+                const puzzle = await TreasureMap.solveAncientPuzzle();
+                addLogEntry(puzzle, 'success');
+                
+                // 步骤5: 穿越洞穴
+                updateProgress(4);
+                addLogEntry("正在穿越洞穴...");
+                moveCharacter(steps[4].location.left, steps[4].location.top);
+                const cave = await TreasureMap.navigateCave();
+                addLogEntry(cave, 'success');
+                
+                // 步骤6: 搜索神庙
+                updateProgress(5);
+                addLogEntry("正在搜索神庙...");
+                const box = await TreasureMap.searchTemple(location);
+                addLogEntry(box, 'success');
+                
+                // 步骤7: 打开宝箱
+                updateProgress(6);
+                addLogEntry("正在打开宝箱...");
+                const treasureMsg = await TreasureMap.openTreasureBox();
+                addLogEntry(treasureMsg, 'success');
+                
+                // 步骤8: 获得宝藏
+                updateProgress(7);
+                addLogEntry("🎉 寻宝成功！", 'success');
+                showTreasure();
+                
+                // 显示成功消息
+                setTimeout(() => {
+                    successMessage.style.display = 'block';
+                }, 1000);
+                
+            } catch (error) {
+                addLogEntry(`任务失败: ${error}`, 'error');
+                startBtn.disabled = false;
+            }
+        }
+        
+        // 重置游戏
+        function resetGame() {
+            startBtn.disabled = false;
+            resetBtn.disabled = true;
+            progressFill.style.width = '0%';
+            progressPercent.textContent = '0%';
+            stepDescription.textContent = '准备开始寻宝...';
+            logContainer.innerHTML = '<div class="log-entry">探险日志开始...</div>';
+            moveCharacter(10, 50);
+            treasure.style.opacity = '0';
+            treasure.style.transform = 'scale(1)';
+            successMessage.style.display = 'none';
+            
+            // 重置步骤指示器
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active');
+            });
+        }
+        
+        // 事件监听
+        startBtn.addEventListener('click', findTreasureWithAsync);
+        resetBtn.addEventListener('click', resetGame);
+        
+        // 初始化
+        initStepIndicator();
+    </script>
+</body>
+</html>
